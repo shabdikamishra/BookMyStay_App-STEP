@@ -17,12 +17,11 @@ public class BookMyStayApp {
 
         inventory.addRoomType("Single Room", 5);
         inventory.addRoomType("Double Room", 3);
-        inventory.addRoomType("Suite Room", 0);
+        inventory.addRoomType("Suite Room", 1);
 
         System.out.println("Room Search Results\n");
 
         SearchService searchService = new SearchService(inventory);
-
         searchService.search(singleRoom);
         searchService.search(doubleRoom);
         searchService.search(suiteRoom);
@@ -31,21 +30,26 @@ public class BookMyStayApp {
 
         Queue<Reservation> bookingQueue = new LinkedList<>();
 
-        Reservation r1 = new Reservation("Alice", "Single Room");
-        Reservation r2 = new Reservation("Bob", "Double Room");
-        Reservation r3 = new Reservation("Charlie", "Single Room");
-
-        bookingQueue.add(r1);
-        bookingQueue.add(r2);
-        bookingQueue.add(r3);
-
-        System.out.println("Requests received in order:\n");
+        bookingQueue.add(new Reservation("Alice", "Single Room"));
+        bookingQueue.add(new Reservation("Bob", "Double Room"));
+        bookingQueue.add(new Reservation("Charlie", "Single Room"));
+        bookingQueue.add(new Reservation("David", "Suite Room"));
 
         for (Reservation r : bookingQueue) {
             System.out.println(r);
         }
 
-        System.out.println("\nRequests waiting for processing: " + bookingQueue.size());
+        System.out.println("\nProcessing Reservations\n");
+
+        BookingService bookingService = new BookingService(inventory);
+
+        while (!bookingQueue.isEmpty()) {
+            Reservation request = bookingQueue.poll();
+            bookingService.processReservation(request);
+        }
+
+        System.out.println("\nUpdated Inventory\n");
+        inventory.displayInventory();
 
         System.out.println("\nThank you for using Book My Stay!");
     }
@@ -118,8 +122,11 @@ class RoomInventory {
         return inventory.getOrDefault(type, 0);
     }
 
-    public void updateAvailability(String type, int count) {
-        inventory.put(type, count);
+    public void decrementRoom(String type) {
+        int count = inventory.getOrDefault(type, 0);
+        if (count > 0) {
+            inventory.put(type, count - 1);
+        }
     }
 
     public void displayInventory() {
@@ -168,5 +175,55 @@ class Reservation {
 
     public String toString() {
         return "Guest: " + guestName + " | Requested Room: " + roomType;
+    }
+}
+
+class BookingService {
+
+    private RoomInventory inventory;
+    private Set<String> allocatedRoomIds;
+    private Map<String, Set<String>> roomAllocations;
+
+    public BookingService(RoomInventory inventory) {
+        this.inventory = inventory;
+        allocatedRoomIds = new HashSet<>();
+        roomAllocations = new HashMap<>();
+    }
+
+    public void processReservation(Reservation reservation) {
+
+        String roomType = reservation.getRoomType();
+
+        int available = inventory.getAvailability(roomType);
+
+        if (available <= 0) {
+            System.out.println("Reservation failed for " + reservation.getGuestName() + " (No rooms available)");
+            return;
+        }
+
+        String roomId = generateRoomId(roomType);
+
+        allocatedRoomIds.add(roomId);
+
+        roomAllocations.putIfAbsent(roomType, new HashSet<>());
+        roomAllocations.get(roomType).add(roomId);
+
+        inventory.decrementRoom(roomType);
+
+        System.out.println("Reservation confirmed for " + reservation.getGuestName()
+                + " | Room Type: " + roomType
+                + " | Room ID: " + roomId);
+    }
+
+    private String generateRoomId(String roomType) {
+
+        String prefix = roomType.replaceAll(" ", "").substring(0, 2).toUpperCase();
+        String roomId;
+
+        do {
+            roomId = prefix + (100 + new Random().nextInt(900));
+        } while (allocatedRoomIds.contains(roomId));
+
+        return roomId;
     }
 }
