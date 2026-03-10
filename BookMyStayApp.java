@@ -1,3 +1,6 @@
+import java.util.HashMap;
+import java.util.Map;
+
 public class BookMyStayApp {
 
     private static final String APP_NAME = "Book My Stay - Hotel Booking System";
@@ -11,22 +14,27 @@ public class BookMyStayApp {
         Room doubleRoom = new DoubleRoom(2, 3500);
         Room suiteRoom = new SuiteRoom(3, 6000);
 
-        int singleAvailable = 5;
-        int doubleAvailable = 3;
-        int suiteAvailable = 2;
+        RoomInventory inventory = new RoomInventory();
+
+        inventory.addRoomType("Single Room", 5);
+        inventory.addRoomType("Double Room", 3);
+        inventory.addRoomType("Suite Room", 2);
 
         System.out.println("Available Room Types\n");
 
         System.out.println(singleRoom.getDetails());
-        System.out.println("Available: " + singleAvailable + "\n");
+        System.out.println("Available: " + inventory.getAvailability("Single Room") + "\n");
 
         System.out.println(doubleRoom.getDetails());
-        System.out.println("Available: " + doubleAvailable + "\n");
+        System.out.println("Available: " + inventory.getAvailability("Double Room") + "\n");
 
         System.out.println(suiteRoom.getDetails());
-        System.out.println("Available: " + suiteAvailable + "\n");
+        System.out.println("Available: " + inventory.getAvailability("Suite Room") + "\n");
 
-        System.out.println("Thank you for using Book My Stay!");
+        System.out.println("Current Inventory State\n");
+        inventory.displayInventory();
+
+        System.out.println("\nThank you for using Book My Stay!");
     }
 
     private static void displayWelcomeMessage() {
@@ -74,5 +82,33 @@ class SuiteRoom extends Room {
 
     public SuiteRoom(int beds, double price) {
         super("Suite Room", beds, price);
+    }
+}
+
+class RoomInventory {
+
+    private HashMap<String, Integer> inventory;
+
+    public RoomInventory() {
+        inventory = new HashMap<>();
+    }
+
+    public void addRoomType(String type, int count) {
+        inventory.put(type, count);
+    }
+
+    public int getAvailability(String type) {
+        return inventory.getOrDefault(type, 0);
+    }
+
+    public void updateAvailability(String type, int count) {
+        inventory.put(type, count);
+    }
+
+    public void displayInventory() {
+
+        for (Map.Entry<String, Integer> entry : inventory.entrySet()) {
+            System.out.println(entry.getKey() + " -> Available Rooms: " + entry.getValue());
+        }
     }
 }
