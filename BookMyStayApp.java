@@ -18,21 +18,15 @@ public class BookMyStayApp {
 
         inventory.addRoomType("Single Room", 5);
         inventory.addRoomType("Double Room", 3);
-        inventory.addRoomType("Suite Room", 2);
+        inventory.addRoomType("Suite Room", 0);
 
-        System.out.println("Available Room Types\n");
+        System.out.println("Room Search Results\n");
 
-        System.out.println(singleRoom.getDetails());
-        System.out.println("Available: " + inventory.getAvailability("Single Room") + "\n");
+        SearchService searchService = new SearchService(inventory);
 
-        System.out.println(doubleRoom.getDetails());
-        System.out.println("Available: " + inventory.getAvailability("Double Room") + "\n");
-
-        System.out.println(suiteRoom.getDetails());
-        System.out.println("Available: " + inventory.getAvailability("Suite Room") + "\n");
-
-        System.out.println("Current Inventory State\n");
-        inventory.displayInventory();
+        searchService.search(singleRoom);
+        searchService.search(doubleRoom);
+        searchService.search(suiteRoom);
 
         System.out.println("\nThank you for using Book My Stay!");
     }
@@ -57,6 +51,10 @@ abstract class Room {
         this.type = type;
         this.beds = beds;
         this.price = price;
+    }
+
+    public String getType() {
+        return type;
     }
 
     public String getDetails() {
@@ -106,9 +104,27 @@ class RoomInventory {
     }
 
     public void displayInventory() {
-
         for (Map.Entry<String, Integer> entry : inventory.entrySet()) {
             System.out.println(entry.getKey() + " -> Available Rooms: " + entry.getValue());
+        }
+    }
+}
+
+class SearchService {
+
+    private RoomInventory inventory;
+
+    public SearchService(RoomInventory inventory) {
+        this.inventory = inventory;
+    }
+
+    public void search(Room room) {
+
+        int available = inventory.getAvailability(room.getType());
+
+        if (available > 0) {
+            System.out.println(room.getDetails());
+            System.out.println("Available: " + available + "\n");
         }
     }
 }
