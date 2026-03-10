@@ -1,5 +1,4 @@
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 public class BookMyStayApp {
 
@@ -27,6 +26,26 @@ public class BookMyStayApp {
         searchService.search(singleRoom);
         searchService.search(doubleRoom);
         searchService.search(suiteRoom);
+
+        System.out.println("\nBooking Requests (FIFO Queue)\n");
+
+        Queue<Reservation> bookingQueue = new LinkedList<>();
+
+        Reservation r1 = new Reservation("Alice", "Single Room");
+        Reservation r2 = new Reservation("Bob", "Double Room");
+        Reservation r3 = new Reservation("Charlie", "Single Room");
+
+        bookingQueue.add(r1);
+        bookingQueue.add(r2);
+        bookingQueue.add(r3);
+
+        System.out.println("Requests received in order:\n");
+
+        for (Reservation r : bookingQueue) {
+            System.out.println(r);
+        }
+
+        System.out.println("\nRequests waiting for processing: " + bookingQueue.size());
 
         System.out.println("\nThank you for using Book My Stay!");
     }
@@ -126,5 +145,28 @@ class SearchService {
             System.out.println(room.getDetails());
             System.out.println("Available: " + available + "\n");
         }
+    }
+}
+
+class Reservation {
+
+    private String guestName;
+    private String roomType;
+
+    public Reservation(String guestName, String roomType) {
+        this.guestName = guestName;
+        this.roomType = roomType;
+    }
+
+    public String getGuestName() {
+        return guestName;
+    }
+
+    public String getRoomType() {
+        return roomType;
+    }
+
+    public String toString() {
+        return "Guest: " + guestName + " | Requested Room: " + roomType;
     }
 }
