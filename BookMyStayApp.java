@@ -42,13 +42,28 @@ public class BookMyStayApp {
         System.out.println("\nProcessing Reservations\n");
 
         BookingService bookingService = new BookingService(inventory);
+        AddOnServiceManager addOnManager = new AddOnServiceManager();
 
         while (!bookingQueue.isEmpty()) {
+
             Reservation request = bookingQueue.poll();
-            bookingService.processReservation(request);
+            String roomId = bookingService.processReservation(request);
+
+            if (roomId != null) {
+
+                List<AddOnService> services = new ArrayList<>();
+                services.add(new AddOnService("Breakfast", 500));
+                services.add(new AddOnService("WiFi", 200));
+
+                addOnManager.addServices(roomId, services);
+
+                System.out.println("Add-ons for Room ID " + roomId + ":");
+                addOnManager.displayServices(roomId);
+                System.out.println("Total Add-on Cost: ₹" + addOnManager.calculateTotal(roomId) + "\n");
+            }
         }
 
-        System.out.println("\nUpdated Inventory\n");
+        System.out.println("Updated Inventory\n");
         inventory.displayInventory();
 
         System.out.println("\nThank you for using Book My Stay!");
@@ -86,21 +101,18 @@ abstract class Room {
 }
 
 class SingleRoom extends Room {
-
     public SingleRoom(int beds, double price) {
         super("Single Room", beds, price);
     }
 }
 
 class DoubleRoom extends Room {
-
     public DoubleRoom(int beds, double price) {
         super("Double Room", beds, price);
     }
 }
 
 class SuiteRoom extends Room {
-
     public SuiteRoom(int beds, double price) {
         super("Suite Room", beds, price);
     }
@@ -124,9 +136,8 @@ class RoomInventory {
 
     public void decrementRoom(String type) {
         int count = inventory.getOrDefault(type, 0);
-        if (count > 0) {
+        if (count > 0)
             inventory.put(type, count - 1);
-        }
     }
 
     public void displayInventory() {
@@ -190,15 +201,14 @@ class BookingService {
         roomAllocations = new HashMap<>();
     }
 
-    public void processReservation(Reservation reservation) {
+    public String processReservation(Reservation reservation) {
 
         String roomType = reservation.getRoomType();
-
         int available = inventory.getAvailability(roomType);
 
         if (available <= 0) {
-            System.out.println("Reservation failed for " + reservation.getGuestName() + " (No rooms available)");
-            return;
+            System.out.println("Reservation failed for " + reservation.getGuestName());
+            return null;
         }
 
         String roomId = generateRoomId(roomType);
@@ -213,6 +223,8 @@ class BookingService {
         System.out.println("Reservation confirmed for " + reservation.getGuestName()
                 + " | Room Type: " + roomType
                 + " | Room ID: " + roomId);
+
+        return roomId;
     }
 
     private String generateRoomId(String roomType) {
@@ -225,5 +237,55 @@ class BookingService {
         } while (allocatedRoomIds.contains(roomId));
 
         return roomId;
+    }
+}
+
+class AddOnService {
+
+    private String name;
+    private double cost;
+
+    public AddOnService(String name, double cost) {
+        this.name = name;
+        this.cost = cost;
+    }
+
+    public double getCost() {
+        return cost;
+    }
+
+    public String toString() {
+        return name + " (₹" + cost + ")";
+    }
+}
+
+class AddOnServiceManager {
+
+    private Map<String, List<AddOnService>> serviceMap;
+
+    public AddOnServiceManager() {
+        serviceMap = new HashMap<>();
+    }
+
+    public void addServices(String roomId, List<AddOnService> services) {
+        serviceMap.put(roomId, services);
+    }
+
+    public void displayServices(String roomId) {
+        List<AddOnService> list = serviceMap.get(roomId);
+        if (list != null) {
+            for (AddOnService s : list)
+                System.out.println("- " + s);
+        }
+    }
+
+    public double calculateTotal(String roomId) {
+        double total = 0;
+        List<AddOnService> list = serviceMap.get(roomId);
+        if (list != null) {
+            for (AddOnService s : list)
+                total += s.getCost();
+        }
+        return total;
     }
 }
