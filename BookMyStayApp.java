@@ -43,6 +43,7 @@ public class BookMyStayApp {
 
         BookingService bookingService = new BookingService(inventory);
         AddOnServiceManager addOnManager = new AddOnServiceManager();
+        BookingHistory bookingHistory = new BookingHistory();
 
         while (!bookingQueue.isEmpty()) {
 
@@ -57,6 +58,8 @@ public class BookMyStayApp {
 
                 addOnManager.addServices(roomId, services);
 
+                bookingHistory.addRecord(request, roomId);
+
                 System.out.println("Add-ons for Room ID " + roomId + ":");
                 addOnManager.displayServices(roomId);
                 System.out.println("Total Add-on Cost: ₹" + addOnManager.calculateTotal(roomId) + "\n");
@@ -65,6 +68,13 @@ public class BookMyStayApp {
 
         System.out.println("Updated Inventory\n");
         inventory.displayInventory();
+
+        System.out.println("\nBooking History\n");
+        bookingHistory.displayHistory();
+
+        System.out.println("\nBooking Report\n");
+        BookingReportService reportService = new BookingReportService();
+        reportService.generateReport(bookingHistory);
 
         System.out.println("\nThank you for using Book My Stay!");
     }
@@ -287,5 +297,68 @@ class AddOnServiceManager {
                 total += s.getCost();
         }
         return total;
+    }
+}
+
+class BookingRecord {
+
+    private String guestName;
+    private String roomType;
+    private String roomId;
+
+    public BookingRecord(String guestName, String roomType, String roomId) {
+        this.guestName = guestName;
+        this.roomType = roomType;
+        this.roomId = roomId;
+    }
+
+    public String getRoomType() {
+        return roomType;
+    }
+
+    public String toString() {
+        return "Guest: " + guestName + " | Room: " + roomType + " | Room ID: " + roomId;
+    }
+}
+
+class BookingHistory {
+
+    private List<BookingRecord> history;
+
+    public BookingHistory() {
+        history = new ArrayList<>();
+    }
+
+    public void addRecord(Reservation reservation, String roomId) {
+        history.add(new BookingRecord(
+                reservation.getGuestName(),
+                reservation.getRoomType(),
+                roomId));
+    }
+
+    public List<BookingRecord> getHistory() {
+        return history;
+    }
+
+    public void displayHistory() {
+        for (BookingRecord record : history)
+            System.out.println(record);
+    }
+}
+
+class BookingReportService {
+
+    public void generateReport(BookingHistory history) {
+
+        Map<String, Integer> countMap = new HashMap<>();
+
+        for (BookingRecord record : history.getHistory()) {
+            countMap.put(record.getRoomType(),
+                    countMap.getOrDefault(record.getRoomType(), 0) + 1);
+        }
+
+        for (Map.Entry<String, Integer> entry : countMap.entrySet()) {
+            System.out.println(entry.getKey() + " Bookings: " + entry.getValue());
+        }
     }
 }
