@@ -31,8 +31,8 @@ public class BookMyStayApp {
         Queue<Reservation> bookingQueue = new LinkedList<>();
 
         bookingQueue.add(new Reservation("Alice", "Single Room"));
-        bookingQueue.add(new Reservation("Bob", "Double Room"));
-        bookingQueue.add(new Reservation("Charlie", "Single Room"));
+        bookingQueue.add(new Reservation("", "Double Room"));
+        bookingQueue.add(new Reservation("Charlie", "Invalid Room"));
         bookingQueue.add(new Reservation("David", "Suite Room"));
 
         for (Reservation r : bookingQueue) {
@@ -44,25 +44,33 @@ public class BookMyStayApp {
         BookingService bookingService = new BookingService(inventory);
         AddOnServiceManager addOnManager = new AddOnServiceManager();
         BookingHistory bookingHistory = new BookingHistory();
+        BookingValidator validator = new BookingValidator(inventory);
 
         while (!bookingQueue.isEmpty()) {
 
             Reservation request = bookingQueue.poll();
-            String roomId = bookingService.processReservation(request);
 
-            if (roomId != null) {
+            try {
+                validator.validate(request);
 
-                List<AddOnService> services = new ArrayList<>();
-                services.add(new AddOnService("Breakfast", 500));
-                services.add(new AddOnService("WiFi", 200));
+                String roomId = bookingService.processReservation(request);
 
-                addOnManager.addServices(roomId, services);
+                if (roomId != null) {
 
-                bookingHistory.addRecord(request, roomId);
+                    List<AddOnService> services = new ArrayList<>();
+                    services.add(new AddOnService("Breakfast", 500));
+                    services.add(new AddOnService("WiFi", 200));
 
-                System.out.println("Add-ons for Room ID " + roomId + ":");
-                addOnManager.displayServices(roomId);
-                System.out.println("Total Add-on Cost: ₹" + addOnManager.calculateTotal(roomId) + "\n");
+                    addOnManager.addServices(roomId, services);
+                    bookingHistory.addRecord(request, roomId);
+
+                    System.out.println("Add-ons for Room ID " + roomId + ":");
+                    addOnManager.displayServices(roomId);
+                    System.out.println("Total Add-on Cost: ₹" + addOnManager.calculateTotal(roomId) + "\n");
+                }
+
+            } catch (InvalidBookingException e) {
+                System.out.println("Error: " + e.getMessage());
             }
         }
 
@@ -142,6 +150,10 @@ class RoomInventory {
 
     public int getAvailability(String type) {
         return inventory.getOrDefault(type, 0);
+    }
+
+    public boolean isValidRoomType(String type) {
+        return inventory.containsKey(type);
     }
 
     public void decrementRoom(String type) {
@@ -360,5 +372,32 @@ class BookingReportService {
         for (Map.Entry<String, Integer> entry : countMap.entrySet()) {
             System.out.println(entry.getKey() + " Bookings: " + entry.getValue());
         }
+    }
+}
+
+class BookingValidator {
+
+    private RoomInventory inventory;
+
+    public BookingValidator(RoomInventory inventory) {
+        this.inventory = inventory;
+    }
+
+    public void validate(Reservation reservation) {
+
+        if (reservation.getGuestName() == null || reservation.getGuestName().trim().isEmpty()) {
+            throw new InvalidBookingException("Guest name cannot be empty");
+        }
+
+        if (!inventory.isValidRoomType(reservation.getRoomType())) {
+            throw new InvalidBookingException("Invalid room type selected");
+        }
+    }
+}
+
+class InvalidBookingException extends RuntimeException {
+
+    public InvalidBookingException(String message) {
+        super(message);
     }
 }
